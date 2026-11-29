@@ -7,6 +7,8 @@
 
 ![SASE Tunnel Architecture](diagrams/sase_tunnel_architecture.svg)
 
+> Interactive Device Posture & Tunnel Flow: [`docs/diagrams/device_profile_flow.html`](diagrams/device_profile_flow.html)
+
 ## System Overview
 
 Lab 5 models a Cloudflare One Zero-Trust SASE deployment that eliminates legacy VPNs and public origin IP exposure:
