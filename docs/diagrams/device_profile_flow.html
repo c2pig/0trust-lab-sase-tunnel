@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 5 — Cloudflare Access Device Posture &amp; Tunnel Flow</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --card-border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --success: #22c55e;
+        --error: #ef4444;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 12px;
+    }
+    .btn-group { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; }
+    .prof-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 12px;
+      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+    .diagram-wrap { width: 100%; overflow-x: auto; margin-top: 10px; }
+    svg { width: 100%; min-width: 680px; height: auto; user-select: none; display: block; }
+    .summary {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--card-border);
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="toolbar">
+      <div class="btn-group">
+        <button data-profile="managed-corp" class="prof-btn">Managed Corp</button>
+        <button data-profile="unmanaged-byod" class="prof-btn">Unmanaged BYOD</button>
+        <button data-profile="stale-os" class="prof-btn">Stale OS</button>
+      </div>
+      <span id="status-badge" class="badge">200 ACCESS_GRANTED</span>
+    </div>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 860 250" role="img" aria-label="Device Profile End-to-End Cloudflare Flow">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="currentColor" />
+          </marker>
+        </defs>
+
+        <!-- Step 1: Endpoint & WARP -->
+        <rect x="12" y="24" width="184" height="144" rx="10" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+        <text x="104" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">1. Device + WARP</text>
+        <text id="s1-os" x="104" y="65" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">macOS 14.6</text>
+
+        <text x="28" y="92" font-size="12" fill="var(--muted-foreground)">WARP Tunnel:</text>
+        <text id="s1-warp" x="180" y="92" text-anchor="end" font-size="12" font-weight="600" fill="var(--success)">ON</text>
+
+        <text x="28" y="116" font-size="12" fill="var(--muted-foreground)">Disk Encrypted:</text>
+        <text id="s1-disk" x="180" y="116" text-anchor="end" font-size="12" font-weight="600" fill="var(--success)">YES</text>
+
+        <text x="28" y="140" font-size="12" fill="var(--muted-foreground)">OS &gt;= 14.5:</text>
+        <text id="s1-osok" x="180" y="140" text-anchor="end" font-size="12" font-weight="600" fill="var(--success)">PASS</text>
+
+        <!-- Arrow 1 -> 2 -->
+        <path id="e12" d="M 196 96 L 242 96" stroke="var(--primary)" stroke-width="2" fill="none" marker-end="url(#arr)" style="color: var(--primary)" />
+        <text x="219" y="86" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">TLS</text>
+
+        <!-- Step 2: Cloudflare Access Edge Gate -->
+        <rect id="b2" x="246" y="24" width="194" height="144" rx="10" fill="var(--card)" stroke="var(--success)" stroke-width="1.75" />
+        <text x="343" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">2. Cloudflare Access</text>
+        <text x="343" y="65" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">c2pig.cloudflareaccess.com</text>
+        <text id="s2-gate" x="343" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">All Posture Gates Pass</text>
+        <text id="s2-action" x="343" y="120" text-anchor="middle" font-size="12" fill="var(--foreground)">Mints cf-access-jwt</text>
+        <text id="s2-sub" x="343" y="142" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">RS256 + device_posture</text>
+
+        <!-- Deny Branch (below Step 2) -->
+        <g id="deny-branch" opacity="0">
+          <path d="M 343 168 L 343 200" stroke="var(--error)" stroke-width="2" fill="none" marker-end="url(#arr)" style="color: var(--error)" />
+          <rect x="210" y="204" width="266" height="36" rx="8" fill="var(--card)" stroke="var(--error)" stroke-width="1.5" />
+          <text id="deny-text" x="343" y="227" text-anchor="middle" font-size="12" font-weight="600" fill="var(--error)">403 Blocked at Edge (Never reaches tunnel)</text>
+        </g>
+
+        <!-- Arrow 2 -> 3 -->
+        <path id="e23" d="M 440 96 L 486 96" stroke="var(--success)" stroke-width="2" fill="none" marker-end="url(#arr)" style="color: var(--success)" />
+        <text id="e23-lbl" x="463" y="86" text-anchor="middle" font-size="12" fill="var(--success)">JWT</text>
+
+        <!-- Step 3: cloudflared Tunnel -->
+        <g id="g3">
+          <rect id="b3" x="490" y="24" width="166" height="144" rx="10" fill="var(--card)" stroke="var(--success)" stroke-width="1.5" />
+          <text x="573" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">3. cloudflared</text>
+          <text x="573" y="65" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">0trust-lab5-sandbox</text>
+          <text x="573" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">Outbound QUIC</text>
+          <text x="573" y="118" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">kul05 · sin07 · sin15</text>
+          <text x="573" y="140" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">0 public ports open</text>
+        </g>
+
+        <!-- Arrow 3 -> 4 -->
+        <path id="e34" d="M 656 96 L 694 96" stroke="var(--success)" stroke-width="2" fill="none" marker-end="url(#arr)" style="color: var(--success)" />
+
+        <!-- Step 4: Private Origin -->
+        <g id="g4">
+          <rect id="b4" x="698" y="24" width="150" height="144" rx="10" fill="var(--card)" stroke="var(--card-border)" stroke-width="1.5" />
+          <text x="773" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">4. Private Origin</text>
+          <text x="773" y="65" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">10.24.0.14:8443</text>
+          <text x="773" y="96" text-anchor="middle" font-size="12" fill="var(--foreground)">Internal ERP</text>
+          <text x="773" y="118" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Verifies JWT AUD</text>
+          <text id="s4-res" x="773" y="142" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">Serves App</text>
+        </g>
+      </svg>
+    </div>
+
+    <div id="summary" class="summary"></div>
+  </div>
+
+  <script>
+    const PROFILES = {
+      'managed-corp': {
+        os: 'macOS 14.6 (Compliant)',
+        warp: ['ON', true],
+        disk: ['YES', true],
+        osok: ['PASS', true],
+        granted: true,
+        badge: '200 ACCESS_GRANTED',
+        gate: 'All Posture Gates Pass',
+        action: 'Mints cf-access-jwt',
+        sub: 'RS256 + device_posture',
+        deny: '',
+        summary: 'Managed Corp: WARP reports healthy posture -> Cloudflare Access mints JWT -> cloudflared forwards over QUIC to 10.24.0.14.'
+      },
+      'unmanaged-byod': {
+        os: 'macOS 14.2 (Personal)',
+        warp: ['OFF', false],
+        disk: ['NO', false],
+        osok: ['PASS', true],
+        granted: false,
+        badge: '403 ACCESS_DENIED',
+        gate: 'Failed: WARP + Disk',
+        action: 'CF_ACCESS_POSTURE_DENIED',
+        sub: 'Blocked before tunnel',
+        deny: '403 Denied: WARP_CLIENT_MISSING, DISK_UNENCRYPTED',
+        summary: 'Unmanaged BYOD: Blocked at Cloudflare Edge before reaching cloudflared. Private origin 10.24.0.14 receives zero packets.'
+      },
+      'stale-os': {
+        os: 'macOS 13.2 (Outdated)',
+        warp: ['ON', true],
+        disk: ['YES', true],
+        osok: ['FAIL', false],
+        granted: false,
+        badge: '403 ACCESS_DENIED',
+        gate: 'Failed: Min OS < 14.5',
+        action: 'CF_ACCESS_POSTURE_DENIED',
+        sub: 'Blocked before tunnel',
+        deny: '403 Denied: OS_VERSION_STALE',
+        summary: 'Stale OS: Even with WARP ON and disk encrypted, Cloudflare Access blocks outdated macOS 13.2 at the edge.'
+      }
+    };
+
+    const btns = document.querySelectorAll('.prof-btn');
+    function selectProfile(id) {
+      const p = PROFILES[id];
+      btns.forEach((b) => {
+        const active = b.dataset.profile === id;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--card-border)';
+      });
+
+      const badge = document.getElementById('status-badge');
+      badge.textContent = p.badge;
+      badge.style.color = p.granted ? 'var(--success)' : 'var(--error)';
+      badge.style.border = `1px solid ${p.granted ? 'var(--success)' : 'var(--error)'}`;
+
+      document.getElementById('s1-os').textContent = p.os;
+      const setCheck = (elId, [txt, ok]) => {
+        const el = document.getElementById(elId);
+        el.textContent = txt;
+        el.setAttribute('fill', ok ? 'var(--success)' : 'var(--error)');
+      };
+      setCheck('s1-warp', p.warp);
+      setCheck('s1-disk', p.disk);
+      setCheck('s1-osok', p.osok);
+
+      const color = p.granted ? 'var(--success)' : 'var(--error)';
+      document.getElementById('b2').setAttribute('stroke', color);
+      const s2Gate = document.getElementById('s2-gate');
+      s2Gate.textContent = p.gate;
+      s2Gate.setAttribute('fill', color);
+      document.getElementById('s2-action').textContent = p.action;
+      document.getElementById('s2-sub').textContent = p.sub;
+
+      document.getElementById('deny-branch').setAttribute('opacity', p.granted ? '0' : '1');
+      document.getElementById('deny-text').textContent = p.deny;
+
+      const tunnelOp = p.granted ? '1' : '0.22';
+      document.getElementById('g3').setAttribute('opacity', tunnelOp);
+      document.getElementById('g4').setAttribute('opacity', tunnelOp);
+      document.getElementById('e23').setAttribute('opacity', tunnelOp);
+      document.getElementById('e23-lbl').setAttribute('opacity', tunnelOp);
+      document.getElementById('e34').setAttribute('opacity', tunnelOp);
+
+      document.getElementById('summary').textContent = p.summary;
+    }
+
+    btns.forEach((b) => b.addEventListener('click', () => selectProfile(b.dataset.profile)));
+    selectProfile('managed-corp');
+  </script>
+</body>
+</html>
