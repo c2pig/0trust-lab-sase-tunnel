@@ -433,4 +433,50 @@ describe('Lab 5 (sase-tunnel) Cloud Run Adapter — Red-Team & Security Invarian
     const missingDomainJson = (await missingDomainRes.json()) as { error: string };
     assert.equal(missingDomainJson.error, 'INVALID_DOMAIN_PRESET');
   });
+
+  it('forwards SaseAdapterEnv variables from process.env via extraEnv to /api/sase-tunnel/health', async () => {
+    const prevEnv = {
+      ENVIRONMENT: process.env.ENVIRONMENT,
+      LAB_ROUTER_SECRET: process.env.LAB_ROUTER_SECRET,
+      SASE_INTEGRATION_MODE: process.env.SASE_INTEGRATION_MODE,
+      CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
+      CF_TUNNEL_ID: process.env.CF_TUNNEL_ID,
+      CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
+      CF_ACCESS_TEAM_DOMAIN: process.env.CF_ACCESS_TEAM_DOMAIN,
+      CF_ACCESS_AUD: process.env.CF_ACCESS_AUD
+    };
+
+    process.env.ENVIRONMENT = 'production';
+    process.env.LAB_ROUTER_SECRET = TEST_ROUTER_SECRET;
+    process.env.SASE_INTEGRATION_MODE = 'auto';
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'acct-test-123';
+    process.env.CF_TUNNEL_ID = 'tun-test-456';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-token-test-789';
+    process.env.CF_ACCESS_TEAM_DOMAIN = 'c2pig.cloudflareaccess.com';
+    process.env.CF_ACCESS_AUD = 'aud-test-abc';
+
+    try {
+      const app = createCloudRunApp({
+        kv: new MemoryKvAdapter({ labSlug: 'sase-tunnel' })
+      });
+      const res = await app.request('https://0trust-lab-sase-tunnel-abc.run.app/api/sase-tunnel/health', {
+        headers: { 'x-lab-router-secret': TEST_ROUTER_SECRET }
+      });
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as {
+        integration_mode: string;
+        capabilities: { doh_live: boolean; cf_one_configured: boolean };
+      };
+      assert.equal(body.integration_mode, 'auto');
+      assert.equal(body.capabilities.cf_one_configured, true);
+    } finally {
+      for (const [k, v] of Object.entries(prevEnv)) {
+        if (v === undefined) {
+          delete process.env[k];
+        } else {
+          process.env[k] = v;
+        }
+      }
+    }
+  });
 });
