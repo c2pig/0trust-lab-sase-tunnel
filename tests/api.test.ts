@@ -360,9 +360,9 @@ describe('Lab 5 (sase-tunnel) Layer 2 API — Edge Functions with MemoryKvAdapte
         env: {
           STATE_KV: kv,
           SASE_INTEGRATION_MODE: 'live',
-          CF_ACCOUNT_ID: 'acc-123',
+          CLOUDFLARE_ACCOUNT_ID: 'acc-123',
           CF_TUNNEL_ID: 'tun-uuid-123',
-          CF_API_TOKEN: 'tok-secret'
+          CLOUDFLARE_API_TOKEN: 'tok-secret'
         },
         fetchFn: mockCfApi
       });

@@ -42,8 +42,8 @@ module "cloud_run_lab" {
     var.otlp_endpoint != "" ? { OTLP_ENDPOINT = var.otlp_endpoint } : {},
     var.cf_access_team_domain != "" ? { CF_ACCESS_TEAM_DOMAIN = var.cf_access_team_domain } : {},
     var.enable_cloudflare_zero_trust || var.cf_tunnel_id != "" ? {
-      CF_ACCOUNT_ID = var.cloudflare_account_id
-      CF_TUNNEL_ID  = var.enable_cloudflare_zero_trust ? cloudflare_zero_trust_tunnel_cloudflared.sandbox[0].id : var.cf_tunnel_id
+      CLOUDFLARE_ACCOUNT_ID = var.cloudflare_account_id
+      CF_TUNNEL_ID          = var.enable_cloudflare_zero_trust ? cloudflare_zero_trust_tunnel_cloudflared.sandbox[0].id : var.cf_tunnel_id
     } : {},
     var.enable_cloudflare_zero_trust || var.cf_access_aud != "" ? {
       CF_ACCESS_AUD = var.enable_cloudflare_zero_trust ? cloudflare_zero_trust_access_application.sandbox_erp[0].aud : var.cf_access_aud
@@ -53,7 +53,7 @@ module "cloud_run_lab" {
 
   secret_env_vars = merge(
     var.otlp_auth_header_secret_id != "" ? { OTLP_AUTH_HEADER = var.otlp_auth_header_secret_id } : {},
-    var.cf_api_token_secret_id != "" ? { CF_API_TOKEN = var.cf_api_token_secret_id } : {}
+    var.cloudflare_api_token_secret_id != "" ? { CLOUDFLARE_API_TOKEN = var.cloudflare_api_token_secret_id } : {}
   )
 }
 

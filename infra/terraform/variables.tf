@@ -96,10 +96,10 @@ variable "cf_tunnel_id" {
   description = "Optional existing cloudflared Tunnel ID (auto-wired when enable_cloudflare_zero_trust = true)."
 }
 
-variable "cf_api_token_secret_id" {
+variable "cloudflare_api_token_secret_id" {
   type        = string
   default     = ""
-  description = "Optional GCP Secret Manager secret ID for CF_API_TOKEN (e.g. cf-api-token)."
+  description = "Optional GCP Secret Manager secret ID for CLOUDFLARE_API_TOKEN (e.g. cloudflare-api-token)."
 }
 
 variable "origin_direct_probe_url" {

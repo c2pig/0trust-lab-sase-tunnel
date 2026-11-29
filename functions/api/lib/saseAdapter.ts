@@ -2,9 +2,9 @@ export type SaseIntegrationMode = 'sandbox' | 'live' | 'auto';
 
 export interface SaseAdapterEnv {
   SASE_INTEGRATION_MODE?: string;
-  CF_ACCOUNT_ID?: string;
+  CLOUDFLARE_ACCOUNT_ID?: string;
   CF_TUNNEL_ID?: string;
-  CF_API_TOKEN?: string;
+  CLOUDFLARE_API_TOKEN?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   ORIGIN_DIRECT_PROBE_URL?: string;
@@ -51,9 +51,9 @@ export function resolveIntegrationMode(env?: SaseAdapterEnv): SaseIntegrationMod
 
 export function isCloudflareOneConfigured(env?: SaseAdapterEnv): boolean {
   return Boolean(
-    env?.CF_ACCOUNT_ID?.trim() &&
+    env?.CLOUDFLARE_ACCOUNT_ID?.trim() &&
       env?.CF_TUNNEL_ID?.trim() &&
-      env?.CF_API_TOKEN?.trim()
+      env?.CLOUDFLARE_API_TOKEN?.trim()
   );
 }
 
@@ -161,9 +161,9 @@ export async function fetchTunnelConnectorStatus(params: {
     return fallback;
   }
 
-  const accountId = params.env!.CF_ACCOUNT_ID!.trim();
+  const accountId = params.env!.CLOUDFLARE_ACCOUNT_ID!.trim();
   const tunnelId = params.env!.CF_TUNNEL_ID!.trim();
-  const apiToken = params.env!.CF_API_TOKEN!.trim();
+  const apiToken = params.env!.CLOUDFLARE_API_TOKEN!.trim();
   const doFetch = params.fetchFn ?? fetch;
 
   try {
