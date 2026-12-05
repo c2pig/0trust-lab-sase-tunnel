@@ -47,3 +47,5 @@ Lab 5 models a Cloudflare One Zero-Trust SASE deployment that eliminates legacy 
   - **Layer 3 (`tests/engine.test.ts`, `tests/selectors.test.ts`)**: Local WebCrypto fallback engine (`src/engine/saseTunnelEngine.ts`) and pure DOM-free UI selectors (`src/engine/saseTunnelSelectors.ts`) for `isAllPoliciesHardened`, `doesStaffNeedVerify`, `getGlobalStatusLabel`, and `buildSaseSeats`.
 
 - **Lease-Boundary Lifecycle (`LabLeaseGuard`)**: Synced `src/components/LabLeaseGuard.tsx` with `onLeaseEnded?: () => void` callback invoked on **End Lab** (`handleRelease()`) and lease expiry transitions.
+
+<!-- lab-shell sync: RoleSwitcherBar personalization (Phase 3) -->
