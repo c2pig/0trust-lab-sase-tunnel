@@ -49,6 +49,27 @@ export function SaseTunnelPage({ onBack }: SaseTunnelPageProps): React.ReactElem
   const [dnsResults, setDnsResults] = useState<Partial<Record<DnsDomainPreset, DnsResolveResult>>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
+  const [campusUserName, setCampusUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/campus/me', { credentials: 'include', cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { authenticated?: boolean; name?: string | null };
+      })
+      .then((data) => {
+        if (!cancelled && data?.authenticated && typeof data.name === 'string' && data.name.trim()) {
+          setCampusUserName(data.name.trim());
+        }
+      })
+      .catch(() => {
+        // Fail gracefully to null when running locally or unauthenticated
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const tourLaunchedRef = useRef<boolean>(false);
 
@@ -363,6 +384,7 @@ export function SaseTunnelPage({ onBack }: SaseTunnelPageProps): React.ReactElem
               activeSeatId={activeSeat}
               onSelectSeat={setActiveSeat}
               variant="dropdown"
+              currentUserName={campusUserName}
               ariaLabel="Switch workspace persona"
             />
 
