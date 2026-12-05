@@ -16,6 +16,7 @@ export interface SaseSeatItem {
   roleLabel: string;
   appLabel: string;
   avatarInitials: string;
+  isAssignedSecurityRole?: boolean;
   badge?: SaseSeatBadge | null;
 }
 
@@ -93,6 +94,7 @@ export function buildSaseSeats(
       roleLabel: 'Network Security',
       appLabel: 'Access & Tunnel Policy Console',
       avatarInitials: 'CM',
+      isAssignedSecurityRole: true,
       badge: !allPoliciesHardened
         ? {
             text: riskyDnsAllowed ? 'Egress Alert' : 'Policy Gaps',
