@@ -1,7 +1,7 @@
 {
   "id": "sase-tunnel",
-  "title": "Zero-Trust SASE & Browser-to-Origin Tunnel",
-  "domainLabel": "Zero-Trust SASE",
+  "title": "SASE & Browser-to-Origin Tunnel",
+  "domainLabel": "SASE & Tunnel",
   "description": "Enforce Cloudflare Access device posture, outbound-only cloudflared tunnels with zero public ingress, and Gateway DNS Shadow-AI egress filtering.",
   "repo": "c2pig/0trust-lab-sase-tunnel",
   "routePath": "/sase-tunnel",
