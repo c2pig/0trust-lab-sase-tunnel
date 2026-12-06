@@ -1,3 +1,5 @@
+import { sanitizeErrorMessage } from '../_telemetry';
+
 export type SaseIntegrationMode = 'sandbox' | 'live' | 'auto';
 
 export interface SaseAdapterEnv {
@@ -121,7 +123,7 @@ export async function resolveDnsViaDoh(params: {
       doh_status: -1,
       resolved_ip: null,
       cf_ray: null,
-      error: err instanceof Error ? err.message : 'DoH lookup failed'
+      error: err instanceof Error ? sanitizeErrorMessage(err) : 'DoH lookup failed'
     };
   }
 }
@@ -244,7 +246,7 @@ export async function probeDirectOrigin(params: {
       probed_socket: probeUrl,
       upstream_status: null,
       blocked: true,
-      detail: `Live origin probe ${probeUrl} failed closed (${err instanceof Error ? err.message : 'connection refused'}).`
+      detail: `Live origin probe ${probeUrl} failed closed (${err instanceof Error ? sanitizeErrorMessage(err) : 'connection refused'}).`
     };
   }
 }
