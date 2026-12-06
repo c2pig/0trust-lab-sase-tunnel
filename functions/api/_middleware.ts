@@ -53,8 +53,8 @@ function scheduleOtlpExport(
     return;
   }
 
+  const sanitizedError = errorMessage ? sanitizeErrorMessage(errorMessage) : undefined;
   const serviceName = resolveServiceName(context.env);
-  const sanitizedErrorMessage = errorMessage ? sanitizeErrorMessage(errorMessage) : undefined;
   const tracePayload = buildOtlpTracePayload({
     serviceName,
     environment: context.env.ENVIRONMENT,
@@ -71,7 +71,7 @@ function scheduleOtlpExport(
     redactionApplied: telemetry.redaction_applied,
     startUnixNano,
     endUnixNano,
-    errorMessage: sanitizedErrorMessage
+    errorMessage: sanitizedError
   });
 
   const logPayload = buildOtlpLogPayload({
@@ -88,7 +88,7 @@ function scheduleOtlpExport(
     sessionId: telemetry.session_id,
     redactionApplied: telemetry.redaction_applied,
     endUnixNano,
-    errorMessage: sanitizedErrorMessage
+    errorMessage: sanitizedError
   });
 
   context.waitUntil(
@@ -127,8 +127,7 @@ export async function onRequest(context: {
     const rawErrorMessage = err instanceof Error ? err.message : String(err);
     const errorRedaction = redactSensitiveStrings(rawErrorMessage);
     const errorMessage = errorRedaction.redacted;
-
-    console.error('[edge-middleware] Unhandled error:', errorMessage);
+    console.error('[api/_middleware] Unhandled edge handler error:', errorMessage);
 
     const errorTelemetry: TelemetrySpanMetadata = {
       traceparent: traceInfo.traceparent,

@@ -119,6 +119,17 @@ export interface OtlpLogPayload {
 }
 
 const JWT_PATTERN = /\b(eyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.)([A-Za-z0-9_-]{8,})\b/g;
+const PEM_BLOCK_PATTERN = /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g;
+const AUTH_CREDENTIAL_PATTERN =
+  /\b(Bearer|Basic)\s+(?:eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.\*\*\*REDACTED\*\*\*|(?!\*\*\*REDACTED\*\*\*)[A-Za-z0-9._~+/=-]+)/gi;
+const AUTHORIZATION_HEADER_PATTERN =
+  /(\bAuthorization["']?\s*[:=]\s*["']?)(?!\*\*\*REDACTED\*\*\*|(?:Bearer|Basic)\s+\*\*\*REDACTED\*\*\*)((?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+|[A-Za-z0-9_-]+\s+[^\s"',;}\]]+|[^\s"',;}\]]+)/gi;
+const QUERY_SECRET_PATTERN =
+  /([?&]?(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|private_key|password|passwd|pwd|secret|token)\s*=\s*)(?!\*\*\*REDACTED\*\*\*)([^\s&"'`;,}\]]+)/gi;
+const JSON_QUOTED_SECRET_PATTERN =
+  /((?:"|')?(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|private_key|password|passwd|pwd|secret|token)["']?\s*[:=]\s*["'])(?!\*\*\*REDACTED\*\*\*)([^"']+)(["'])/gi;
+const COLON_SECRET_PATTERN =
+  /(\b(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|private_key|password|passwd|pwd|secret|token)\s*:\s*)(?!["']|\*\*\*REDACTED\*\*\*)([^\s,;}"']+)/gi;
 
 export function redactJwtSignatures(input: string): { redacted: string; changed: boolean } {
   let changed = false;
@@ -129,39 +140,15 @@ export function redactJwtSignatures(input: string): { redacted: string; changed:
   return { redacted, changed };
 }
 
-export function hasJwtSignature(input: string | null | undefined): boolean {
-  if (!input) return false;
-  return new RegExp(JWT_PATTERN.source).test(input);
-}
-
-const AUTH_CREDENTIAL_PATTERN =
-  /\b(Bearer|Basic)\s+(?:eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.\*\*\*REDACTED\*\*\*|[A-Za-z0-9._~+/=-]+)/gi;
-const AUTHORIZATION_HEADER_PATTERN =
-  /(\bAuthorization\s*[:=]\s*["']?)(?!Bearer\b|Basic\b|\*\*\*REDACTED\*\*\*)([^\s"',;]+)/gi;
-const PEM_BLOCK_PATTERN =
-  /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g;
-const QUERY_SECRET_PATTERN =
-  /([?&]?(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|secret|token|password|passwd|pwd)\s*=\s*)(?!\*\*\*REDACTED\*\*\*)([^\s&"'`;,]+)/gi;
-const JSON_QUOTED_SECRET_PATTERN =
-  /((?:client_secret|api_key|apikey|access_token|refresh_token|id_token|secret|token|password|passwd|pwd)["']?\s*[:=]\s*["'])(?!\*\*\*REDACTED\*\*\*)([^"']+)(["'])/gi;
-const COLON_SECRET_PATTERN =
-  /(\b(?:client_secret|api_key|apikey|access_token|refresh_token|id_token|secret|token|password|passwd|pwd)\s*:\s*)(?!["']|\*\*\*REDACTED\*\*\*)([^\s,;}"']+)/gi;
-
 export function redactSensitiveStrings(input: string): { redacted: string; changed: boolean } {
   const jwtResult = redactJwtSignatures(input);
   let changed = jwtResult.changed;
   let redacted = jwtResult.redacted;
 
-  const replaceWithFlag = (
-    pattern: RegExp,
-    replacer: string | ((...args: string[]) => string)
-  ): void => {
+  const replaceWithFlag = (pattern: RegExp, replacement: string): void => {
     redacted = redacted.replace(pattern, (...args: string[]) => {
       changed = true;
-      if (typeof replacer === 'function') {
-        return replacer(...args);
-      }
-      return replacer.replace(/\$(\d)/g, (_m, idx) => args[Number(idx)] ?? '');
+      return replacement.replace(/\$(\d)/g, (_m, idx) => args[Number(idx)] ?? '');
     });
   };
 
@@ -176,8 +163,14 @@ export function redactSensitiveStrings(input: string): { redacted: string; chang
 }
 
 export function sanitizeErrorMessage(err: unknown): string {
+  if (err === null || err === undefined) return '';
   const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : String(err);
   return redactSensitiveStrings(raw).redacted;
+}
+
+export function hasJwtSignature(input: string | null | undefined): boolean {
+  if (!input) return false;
+  return new RegExp(JWT_PATTERN.source).test(input);
 }
 
 export function redactAuthHeader(rawAuth: string | null | undefined): RedactAuthResult {
@@ -238,15 +231,18 @@ export function buildOtlpTracePayload(input: OtlpTraceInput): OtlpTracePayload {
       ? input.parentSpanId
       : undefined;
 
+  const pathRedaction = redactSensitiveStrings(input.path);
+  const safePath = pathRedaction.redacted;
   const errorRedaction = input.errorMessage
     ? redactSensitiveStrings(input.errorMessage)
     : undefined;
   const sanitizedError = errorRedaction?.redacted;
-  const redactionApplied = input.redactionApplied || Boolean(errorRedaction?.changed);
+  const redactionApplied =
+    input.redactionApplied || pathRedaction.changed || Boolean(errorRedaction?.changed);
 
   const attributes: OtlpAttribute[] = [
     { key: 'http.method', value: { stringValue: input.method } },
-    { key: 'http.target', value: { stringValue: input.path } },
+    { key: 'http.target', value: { stringValue: safePath } },
     { key: 'http.status_code', value: { intValue: input.status } },
     { key: '0trust.session_id', value: { stringValue: input.sessionId } },
     { key: '0trust.latency_ms', value: { intValue: input.latencyMs } },
@@ -259,7 +255,7 @@ export function buildOtlpTracePayload(input: OtlpTraceInput): OtlpTracePayload {
     traceId: input.traceId,
     spanId: input.spanId,
     ...(parentSpanId ? { parentSpanId } : {}),
-    name: `${input.method} ${input.path}`,
+    name: `${input.method} ${safePath}`,
     kind: 2,
     startTimeUnixNano: input.startUnixNano,
     endTimeUnixNano: input.endUnixNano,
@@ -289,7 +285,9 @@ export function buildOtlpTracePayload(input: OtlpTraceInput): OtlpTracePayload {
 
 export function buildOtlpLogPayload(input: OtlpLogInput): OtlpLogPayload {
   const { severityNumber, severityText } = mapStatusToSeverity(input.status);
-  const message = `${input.method} ${input.path} -> ${input.status} (${input.latencyMs}ms)`;
+  const pathRedaction = redactSensitiveStrings(input.path);
+  const safePath = pathRedaction.redacted;
+  const message = `${input.method} ${safePath} -> ${input.status} (${input.latencyMs}ms)`;
 
   const errorRedaction = input.errorMessage
     ? redactSensitiveStrings(input.errorMessage)
@@ -301,7 +299,7 @@ export function buildOtlpLogPayload(input: OtlpLogInput): OtlpLogPayload {
       message,
       session_id: input.sessionId,
       method: input.method,
-      path: input.path,
+      path: safePath,
       status: input.status,
       latency_ms: input.latencyMs,
       redaction_applied: redactionApplied,
@@ -312,7 +310,10 @@ export function buildOtlpLogPayload(input: OtlpLogInput): OtlpLogPayload {
 
   const initialRedaction = redactSensitiveStrings(buildBody(input.redactionApplied));
   const redactionApplied =
-    input.redactionApplied || Boolean(errorRedaction?.changed) || initialRedaction.changed;
+    input.redactionApplied ||
+    pathRedaction.changed ||
+    Boolean(errorRedaction?.changed) ||
+    initialRedaction.changed;
   const finalBody =
     redactionApplied && !input.redactionApplied
       ? redactSensitiveStrings(buildBody(true)).redacted
@@ -321,7 +322,7 @@ export function buildOtlpLogPayload(input: OtlpLogInput): OtlpLogPayload {
   const attributes: OtlpAttribute[] = [
     { key: '0trust.session_id', value: { stringValue: input.sessionId } },
     { key: 'http.method', value: { stringValue: input.method } },
-    { key: 'http.target', value: { stringValue: input.path } },
+    { key: 'http.target', value: { stringValue: safePath } },
     { key: 'http.status_code', value: { intValue: input.status } },
     { key: '0trust.latency_ms', value: { intValue: input.latencyMs } },
     { key: '0trust.redaction_applied', value: { boolValue: redactionApplied } },
