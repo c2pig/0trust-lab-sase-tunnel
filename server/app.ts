@@ -1,15 +1,13 @@
-import type { Hono } from 'hono';
-import { onRequestPost as dnsResolvePost } from '../functions/api/sase-tunnel/dns-resolve';
-import { onRequestPost as evaluateAccessPost } from '../functions/api/sase-tunnel/evaluate-access';
-import { onRequestGet as healthGet } from '../functions/api/sase-tunnel/health';
-import type { KVNamespace } from './kvAdapter';
 import {
   createBaseLabApp,
   verifyRouterSecret,
-  type BaseCloudRunEnv
-} from './runtime';
-
-import type { SaseAdapterEnv } from '../functions/api/lib/saseAdapter';
+  type BaseCloudRunEnv,
+  type StateStore
+} from '@c2pig/lab-runtime';
+import { onRequestPost as dnsResolvePost } from './routes/dns-resolve';
+import { onRequestPost as evaluateAccessPost } from './routes/evaluate-access';
+import { onRequestGet as healthGet } from './routes/health';
+import type { SaseAdapterEnv } from './lib/saseAdapter';
 
 export { verifyRouterSecret };
 
@@ -17,8 +15,8 @@ export interface CloudRunEnv extends BaseCloudRunEnv, SaseAdapterEnv {}
 
 export function createCloudRunApp(options?: {
   env?: CloudRunEnv;
-  kv?: KVNamespace;
-}): Hono {
+  kv?: StateStore;
+}) {
   return createBaseLabApp<CloudRunEnv>({
     labSlug: 'sase-tunnel',
     env: options?.env,

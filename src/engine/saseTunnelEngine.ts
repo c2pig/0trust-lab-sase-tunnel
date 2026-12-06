@@ -7,7 +7,7 @@ import {
   SaseTunnelState,
   TARGET_APPS
 } from '../contracts/saseTunnelContract';
-import { ObservabilitySpan } from '../types';
+import type { ObservabilitySpan } from '@c2pig/lab-shell';
 
 function randomHex(byteCount: number): string {
   const bytes = new Uint8Array(byteCount);

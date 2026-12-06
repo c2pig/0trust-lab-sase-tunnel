@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { onRequest as edgeMiddleware } from '../functions/api/_middleware';
 import {
   buildOtlpLogPayload,
   buildOtlpTracePayload,
+  onRequest as edgeMiddleware,
   redactSensitiveStrings,
   sanitizeErrorMessage
-} from '../functions/api/_telemetry';
+} from '@c2pig/lab-runtime';
 
 const FAKE_JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.SuperSecretSignatureXYZ123';
 const FAKE_BEARER = 'Bearer super-secret-bearer-token-999';
