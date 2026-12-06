@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { onRequestPost as evaluateAccessPost } from '../functions/api/sase-tunnel/evaluate-access';
-import { onRequestPost as dnsResolvePost } from '../functions/api/sase-tunnel/dns-resolve';
-import { onRequestGet as healthGet } from '../functions/api/sase-tunnel/health';
-import { MemoryKvAdapter } from '../server/kvAdapter';
+import { onRequestPost as evaluateAccessPost } from '../server/routes/evaluate-access';
+import { onRequestPost as dnsResolvePost } from '../server/routes/dns-resolve';
+import { onRequestGet as healthGet } from '../server/routes/health';
+import { MemoryKvAdapter } from '@c2pig/lab-runtime';
 
 function postJson(url: string, body: unknown, sessionId?: string): Request {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };

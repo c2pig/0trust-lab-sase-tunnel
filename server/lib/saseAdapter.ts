@@ -1,4 +1,4 @@
-import { sanitizeErrorMessage } from '../_telemetry';
+import { sanitizeErrorMessage } from '@c2pig/lab-runtime';
 
 export type SaseIntegrationMode = 'sandbox' | 'live' | 'auto';
 
